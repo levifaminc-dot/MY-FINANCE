@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyFinance">
+<link rel="manifest" href="manifest.json">
+<title>MyFinance</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --muted: #666;
+    --green: #4ade80;
+    --green-dim: #1a3d27;
+    --red: #f87171;
+    --red-dim: #3d1a1a;
+    --amber: #fbbf24;
+    --amber-dim: #3d2e0a;
+    --accent: #4ade80;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+  #app { height: 100dvh; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
+
+  /* SCREENS */
+  .screen { display: none; flex-direction: column; height: 100%; overflow-y: auto; padding-bottom: 80px; }
+  .screen.active { display: flex; }
+
+  /* NAV */
+  nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 100; padding: 8px 0 20px; }
+  nav button { flex: 1; background: none; border: none; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 10px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; cursor: pointer; transition: color 0.2s; letter-spacing: 0.05em; text-transform: uppercase; }
+  nav button.active { color: var(--green); }
+  nav button svg { width: 22px; height: 22px; stroke-width: 1.8; }
+
+  /* HEADER */
+  .header { padding: 56px 20px 16px; }
+  .header h1 { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+  .header .big { font-family: 'DM Mono', monospace; font-size: 38px; font-weight: 300; color: var(--text); letter-spacing: -1px; }
+  .header .big span { color: var(--green); }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 0 16px 12px; }
+  .card-title { font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+
+  /* BUDGET BARS */
+  .budget-item { margin-bottom: 14px; }
+  .budget-item:last-child { margin-bottom: 0; }
+  .budget-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .budget-label { font-size: 13px; color: var(--text); font-weight: 400; }
+  .budget-amounts { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); }
+  .budget-amounts .spent { color: var(--text); }
+  .bar-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 4px; border-radius: 2px; transition: width 0.4s ease; }
+  .bar-fill.ok { background: var(--green); }
+  .bar-fill.warn { background: var(--amber); }
+  .bar-fill.over { background: var(--red); }
+
+  /* SUMMARY GRID */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 12px; }
+  .summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; }
+  .summary-card .sc-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+  .summary-card .sc-value { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 300; }
+  .summary-card .sc-value.green { color: var(--green); }
+  .summary-card .sc-value.red { color: var(--red); }
+  .summary-card .sc-value.amber { color: var(--amber); }
+
+  /* LOG BUTTON */
+  .fab { position: fixed; bottom: 90px; right: calc(50% - 215px + 16px); width: 56px; height: 56px; background: var(--green); border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 24px rgba(74,222,128,0.3); z-index: 99; transition: transform 0.15s; }
+  .fab:active { transform: scale(0.93); }
+  .fab svg { width: 24px; height: 24px; stroke: #0a0a0a; stroke-width: 2.5; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: flex-end; max-width: 430px; left: 50%; transform: translateX(-50%); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 24px 24px 0 0; padding: 24px 20px 40px; width: 100%; border-top: 1px solid var(--border); animation: slideUp 0.25s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal h2 { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 400; margin-bottom: 20px; }
+
+  /* TYPE TOGGLE */
+  .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .type-btn { padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: none; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .type-btn.active-income { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .type-btn.active-expense { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+  .form-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Mono', monospace; font-size: 20px; padding: 12px 14px; outline: none; transition: border-color 0.2s; }
+  .form-input:focus { border-color: var(--green); }
+  .form-select { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 12px 14px; outline: none; appearance: none; }
+  .form-desc { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 12px 14px; outline: none; }
+  .form-input::placeholder, .form-desc::placeholder { color: var(--muted); }
+  .save-btn { width: 100%; background: var(--green); color: #0a0a0a; border: none; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; padding: 15px; cursor: pointer; margin-top: 6px; transition: opacity 0.15s; }
+  .save-btn:active { opacity: 0.85; }
+
+  /* TRANSACTIONS */
+  .tx-list { padding: 0 16px; }
+  .tx-date-group { margin-bottom: 16px; }
+  .tx-date-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; font-family: 'DM Mono', monospace; }
+  .tx-item { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 8px; }
+  .tx-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .tx-dot.income { background: var(--green); }
+  .tx-dot.expense { background: var(--red); }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-desc { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-cat { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tx-amount { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; flex-shrink: 0; }
+  .tx-amount.income { color: var(--green); }
+  .tx-amount.expense { color: var(--red); }
+  .tx-delete { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; flex-shrink: 0; }
+  .tx-delete svg { width: 16px; height: 16px; stroke-width: 1.8; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+  /* NET WORTH */
+  .nw-total { font-family: 'DM Mono', monospace; font-size: 42px; font-weight: 300; color: var(--green); padding: 0 20px 4px; letter-spacing: -1px; }
+  .nw-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; padding: 56px 20px 8px; }
+
+  /* SECTION LABEL */
+  .section-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; padding: 0 20px 10px; margin-top: 4px; }
+
+  /* MONTH SELECTOR */
+  .month-bar { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 16px; scrollbar-width: none; }
+  .month-bar::-webkit-scrollbar { display: none; }
+  .month-chip { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: none; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .month-chip.active { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+
+  .rate-ring { display: flex; flex-direction: column; align-items: center; padding: 10px 0 6px; }
+  .rate-ring svg { width: 100px; height: 100px; }
+  .rate-num { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 300; color: var(--text); }
+  .rate-lbl { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- DASHBOARD SCREEN -->
+  <div class="screen active" id="screen-dashboard">
+    <div class="header">
+      <h1>July 2026</h1>
+      <div class="big">₦<span id="dash-remaining">0</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;font-family:'DM Mono',monospace;">remaining to spend</div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="sc-label">Income</div>
+        <div class="sc-value green" id="dash-income">₦0</div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-label">Spent</div>
+        <div class="sc-value red" id="dash-spent">₦0</div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-label">Invested</div>
+        <div class="sc-value amber" id="dash-invested">₦0</div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-label">Savings rate</div>
+        <div class="sc-value green" id="dash-rate">0%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Budget tracker</div>
+      <div id="budget-bars"></div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS SCREEN -->
+  <div class="screen" id="screen-transactions">
+    <div class="header">
+      <h1>Transactions</h1>
+    </div>
+    <div class="month-bar" id="month-bar"></div>
+    <div class="tx-list" id="tx-list"></div>
+  </div>
+
+  <!-- NET WORTH SCREEN -->
+  <div class="screen" id="screen-networth">
+    <div class="nw-label">Net worth</div>
+    <div class="nw-total" id="nw-total">₦0</div>
+    <div style="font-size:12px;color:var(--muted);padding:0 20px 20px;font-family:'DM Mono',monospace;" id="nw-subtitle">no liabilities</div>
+
+    <div class="card" style="margin-top:4px;">
+      <div class="card-title">Assets</div>
+      <div id="nw-assets-list"></div>
+      <button onclick="openNWModal('asset')" style="width:100%;margin-top:12px;background:var(--surface2);border:1px dashed var(--border);border-radius:var(--radius-sm);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;padding:10px;cursor:pointer;">+ Add asset</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Liabilities</div>
+      <div id="nw-liab-list"></div>
+      <button onclick="openNWModal('liability')" style="width:100%;margin-top:12px;background:var(--surface2);border:1px dashed var(--border);border-radius:var(--radius-sm);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;padding:10px;cursor:pointer;">+ Add liability</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Savings goals</div>
+      <div id="goals-list"></div>
+      <button onclick="openGoalModal()" style="width:100%;margin-top:12px;background:var(--surface2);border:1px dashed var(--border);border-radius:var(--radius-sm);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;padding:10px;cursor:pointer;">+ Add goal</button>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <button class="active" onclick="showScreen('dashboard',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </button>
+    <button onclick="showScreen('transactions',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Log
+    </button>
+    <button onclick="showScreen('networth',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.31-8.86c-1.77-.45-2.34-.94-2.34-1.67 0-.84.79-1.43 2.1-1.43 1.38 0 1.9.66 1.94 1.64h1.71c-.05-1.34-.87-2.57-2.49-2.97V5H10.9v1.69c-1.51.32-2.72 1.3-2.72 2.81 0 1.79 1.49 2.69 3.66 3.21 1.95.46 2.34 1.15 2.34 1.86 0 .53-.39 1.38-2.1 1.38-1.6 0-2.23-.72-2.32-1.64H8.04c.1 1.7 1.36 2.66 2.86 2.97V19h2.34v-1.67c1.52-.29 2.72-1.16 2.73-2.77-.01-2.2-1.9-2.96-3.66-3.42z"/></svg>
+      Net Worth
+    </button>
+  </nav>
+
+  <!-- FAB -->
+  <button class="fab" onclick="openModal()">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- ADD TRANSACTION MODAL -->
+  <div class="modal-overlay" id="tx-modal">
+    <div class="modal">
+      <h2>New entry</h2>
+      <div class="type-toggle">
+        <button class="type-btn active-income" id="btn-income" onclick="setType('income')">Income</button>
+        <button class="type-btn" id="btn-expense" onclick="setType('expense')">Expense</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount (₦)</label>
+        <input class="form-input" type="number" id="tx-amount" placeholder="0" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="tx-cat"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input class="form-desc form-input" type="text" id="tx-desc" placeholder="What was this for?" style="font-size:15px;font-family:'DM Sans',sans-serif;">
+      </div>
+      <button class="save-btn" onclick="saveTx()">Save</button>
+      <button onclick="closeModal()" style="width:100%;background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;padding:12px;cursor:pointer;margin-top:4px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- NET WORTH MODAL -->
+  <div class="modal-overlay" id="nw-modal">
+    <div class="modal">
+      <h2 id="nw-modal-title">Add asset</h2>
+      <div class="form-group">
+        <label class="form-label">Label</label>
+        <input class="form-desc form-input" type="text" id="nw-label" placeholder="e.g. Mutual Fund" style="font-size:15px;font-family:'DM Sans',sans-serif;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount (₦)</label>
+        <input class="form-input" type="number" id="nw-amount" placeholder="0" inputmode="numeric">
+      </div>
+      <button class="save-btn" onclick="saveNW()">Save</button>
+      <button onclick="closeNWModal()" style="width:100%;background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;padding:12px;cursor:pointer;margin-top:4px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- GOAL MODAL -->
+  <div class="modal-overlay" id="goal-modal">
+    <div class="modal">
+      <h2>Add savings goal</h2>
+      <div class="form-group">
+        <label class="form-label">Goal name</label>
+        <input class="form-desc form-input" type="text" id="goal-name" placeholder="e.g. Emergency Fund" style="font-size:15px;font-family:'DM Sans',sans-serif;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target (₦)</label>
+        <input class="form-input" type="number" id="goal-target" placeholder="0" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Saved so far (₦)</label>
+        <input class="form-input" type="number" id="goal-saved" placeholder="0" inputmode="numeric">
+      </div>
+      <button class="save-btn" onclick="saveGoal()">Save</button>
+      <button onclick="closeGoalModal()" style="width:100%;background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;padding:12px;cursor:pointer;margin-top:4px;">Cancel</button>
+    </div>
+  </div>
+
+</div>
+<script>
+const BUDGET = {
+  income: 400000,
+  categories: [
+    { name: 'Tithe',        budget: 40000,  color: '#fbbf24' },
+    { name: 'Investment',   budget: 150000, color: '#818cf8' },
+    { name: 'Buffer',       budget: 50000,  color: '#60a5fa' },
+    { name: 'Food',         budget: 45000,  color: '#4ade80' },
+    { name: 'Transport',    budget: 20000,  color: '#34d399' },
+    { name: 'Utilities',    budget: 20000,  color: '#2dd4bf' },
+    { name: 'Claude Sub',   budget: 24000,  color: '#a78bfa' },
+    { name: 'Insurance',    budget: 500,    color: '#94a3b8' },
+    { name: 'Miscellaneous',budget: 33500,  color: '#f472b6' },
+  ]
+};
+
+const INC_CATS = ['Salary','Freelance','Business','Investment Return','Other Income'];
+const EXP_CATS = BUDGET.categories.map(c => c.name);
+
+let state = JSON.parse(localStorage.getItem('mf_state') || JSON.stringify({
+  transactions: [],
+  assets: [
+    { label: 'Pension / Retirement', amount: 1049543 },
+    { label: 'Mutual Funds', amount: 500000 },
+    { label: 'Electronics & Equipment', amount: 450000 },
+    { label: 'Business Equity', amount: 150000 },
+    { label: 'Stocks / ETFs', amount: 100000 },
+  ],
+  liabilities: [],
+  goals: [
+    { name: 'Emergency Fund', target: 500000, saved: 250000 },
+    { name: 'New Laptop', target: 400000, saved: 0 },
+    { name: 'Annual Vacation', target: 300000, saved: 0 },
+  ]
+}));
+
+function save() { localStorage.setItem('mf_state', JSON.stringify(state)); }
+
+let currentType = 'income';
+let nwType = 'asset';
+let selectedMonth = 'Jul 2026';
+
+const MONTHS = ['Feb 2026','Mar 2026','Apr 2026','May 2026','Jun 2026','Jul 2026','Aug 2026','Sep 2026','Oct 2026','Nov 2026','Dec 2026'];
+
+function fmt(n) { return '₦' + Math.round(n).toLocaleString('en-NG'); }
+function fmtShort(n) {
+  const abs = Math.abs(n);
+  const s = n < 0 ? '-' : '';
+  if (abs >= 1000000) return s + '₦' + (abs/1000000).toFixed(1) + 'M';
+  if (abs >= 1000) return s + '₦' + Math.round(abs/1000) + 'k';
+  return s + '₦' + Math.round(abs);
+}
+
+function showScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'transactions') renderTransactions();
+  if (id === 'networth') renderNetWorth();
+}
+
+function openModal() {
+  document.getElementById('tx-modal').classList.add('open');
+  setType('income');
+  document.getElementById('tx-amount').value = '';
+  document.getElementById('tx-desc').value = '';
+}
+function closeModal() { document.getElementById('tx-modal').classList.remove('open'); }
+
+function setType(t) {
+  currentType = t;
+  const sel = document.getElementById('tx-cat');
+  sel.innerHTML = '';
+  const cats = t === 'income' ? INC_CATS : EXP_CATS;
+  cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+  document.getElementById('btn-income').className = 'type-btn' + (t==='income'?' active-income':'');
+  document.getElementById('btn-expense').className = 'type-btn' + (t==='expense'?' active-expense':'');
+}
+
+function saveTx() {
+  const amt = parseFloat(document.getElementById('tx-amount').value);
+  if (!amt || amt <= 0) { alert('Enter a valid amount'); return; }
+  const cat = document.getElementById('tx-cat').value;
+  const desc = document.getElementById('tx-desc').value || cat;
+  const now = new Date();
+  const month = now.toLocaleString('en-US',{month:'short'}) + ' ' + now.getFullYear();
+  state.transactions.unshift({ id: Date.now(), type: currentType, amount: amt, category: cat, description: desc, date: now.toISOString(), month });
+  save();
+  closeModal();
+  renderDashboard();
+}
+
+function deleteTx(id) {
+  state.transactions = state.transactions.filter(t => t.id !== id);
+  save();
+  renderTransactions();
+  renderDashboard();
+}
+
+function getMonthTxs(month) { return state.transactions.filter(t => t.month === month); }
+
+function renderDashboard() {
+  const txs = getMonthTxs('Jul 2026');
+  const income = txs.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0);
+  const totalSpent = txs.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0);
+  const invested = txs.filter(t=>t.type==='expense'&&t.category==='Investment').reduce((a,t)=>a+t.amount,0);
+  const remaining = BUDGET.income - totalSpent;
+  const rate = income > 0 ? ((income - totalSpent) / income * 100) : 0;
+
+  document.getElementById('dash-remaining').textContent = Math.round(remaining).toLocaleString('en-NG');
+  document.getElementById('dash-income').textContent = fmtShort(income);
+  document.getElementById('dash-spent').textContent = fmtShort(totalSpent);
+  document.getElementById('dash-invested').textContent = fmtShort(invested);
+  const rateEl = document.getElementById('dash-rate');
+  rateEl.textContent = rate.toFixed(1) + '%';
+  rateEl.className = 'sc-value ' + (rate >= 15 ? 'green' : rate >= 0 ? 'amber' : 'red');
+
+  const bars = document.getElementById('budget-bars');
+  bars.innerHTML = '';
+  BUDGET.categories.forEach(cat => {
+    const spent = txs.filter(t=>t.type==='expense'&&t.category===cat.name).reduce((a,t)=>a+t.amount,0);
+    const pct = Math.min((spent/cat.budget)*100, 100);
+    const cls = pct >= 100 ? 'over' : pct >= 80 ? 'warn' : 'ok';
+    bars.innerHTML += `
+      <div class="budget-item">
+        <div class="budget-row">
+          <span class="budget-label">${cat.name}</span>
+          <span class="budget-amounts"><span class="spent">${fmtShort(spent)}</span> / ${fmtShort(cat.budget)}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%;background:${cls==='ok'?cat.color:cls==='warn'?'#fbbf24':'#f87171'}"></div></div>
+      </div>`;
+  });
+}
+
+function renderTransactions() {
+  const bar = document.getElementById('month-bar');
+  bar.innerHTML = '';
+  MONTHS.forEach(m => {
+    const chip = document.createElement('button');
+    chip.className = 'month-chip' + (m === selectedMonth ? ' active' : '');
+    chip.textContent = m;
+    chip.onclick = () => { selectedMonth = m; renderTransactions(); };
+    bar.appendChild(chip);
+  });
+
+  const txs = getMonthTxs(selectedMonth);
+  const list = document.getElementById('tx-list');
+  if (txs.length === 0) {
+    list.innerHTML = '<div class="empty-state">No transactions yet<br>Tap + to log one</div>';
+    return;
+  }
+
+  const groups = {};
+  txs.forEach(t => {
+    const d = new Date(t.date);
+    const key = d.toLocaleDateString('en-NG',{weekday:'short',day:'numeric',month:'short'});
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(t);
+  });
+
+  list.innerHTML = Object.entries(groups).map(([date, items]) => `
+    <div class="tx-date-group">
+      <div class="tx-date-label">${date}</div>
+      ${items.map(t => `
+        <div class="tx-item">
+          <div class="tx-dot ${t.type}"></div>
+          <div class="tx-info">
+            <div class="tx-desc">${t.description}</div>
+            <div class="tx-cat">${t.category}</div>
+          </div>
+          <div class="tx-amount ${t.type}">${t.type==='income'?'+':'-'}${fmtShort(t.amount)}</div>
+          <button class="tx-delete" onclick="deleteTx(${t.id})">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderNetWorth() {
+  const assets = state.assets.reduce((a,x)=>a+x.amount,0);
+  const liabs = state.liabilities.reduce((a,x)=>a+x.amount,0);
+  const nw = assets - liabs;
+  document.getElementById('nw-total').textContent = fmt(nw);
+  document.getElementById('nw-subtitle').textContent = liabs > 0 ? `${fmt(liabs)} in liabilities` : 'zero liabilities';
+
+  const al = document.getElementById('nw-assets-list');
+  al.innerHTML = state.assets.map((a,i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:14px;color:var(--text)">${a.label}</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--green)">${fmt(a.amount)}</span>
+        <button onclick="deleteAsset(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;">×</button>
+      </div>
+    </div>`).join('');
+
+  const ll = document.getElementById('nw-liab-list');
+  ll.innerHTML = state.liabilities.length === 0
+    ? '<div style="font-size:13px;color:var(--muted);padding:10px 0;">No liabilities — keep it that way!</div>'
+    : state.liabilities.map((l,i) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:14px;color:var(--text)">${l.label}</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--red)">${fmt(l.amount)}</span>
+          <button onclick="deleteLiab(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;">×</button>
+        </div>
+      </div>`).join('');
+
+  const gl = document.getElementById('goals-list');
+  gl.innerHTML = state.goals.map((g,i) => {
+    const pct = Math.min((g.saved/g.target)*100,100);
+    const cls = pct >= 100 ? 'ok' : pct >= 50 ? 'warn' : 'ok';
+    return `
+    <div style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:14px;color:var(--text)">${g.name}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${Math.round(pct)}%</span>
+          <button onclick="deleteGoal(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;">×</button>
+        </div>
+      </div>
+      <div class="bar-track"><div class="bar-fill ok" style="width:${pct}%;background:var(--green)"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px;">
+        <span style="font-size:11px;color:var(--muted)">${fmt(g.saved)} saved</span>
+        <span style="font-size:11px;color:var(--muted)">${fmt(g.target)} target</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openNWModal(type) {
+  nwType = type;
+  document.getElementById('nw-modal-title').textContent = type === 'asset' ? 'Add asset' : 'Add liability';
+  document.getElementById('nw-label').value = '';
+  document.getElementById('nw-amount').value = '';
+  document.getElementById('nw-modal').classList.add('open');
+}
+function closeNWModal() { document.getElementById('nw-modal').classList.remove('open'); }
+function saveNW() {
+  const label = document.getElementById('nw-label').value;
+  const amount = parseFloat(document.getElementById('nw-amount').value);
+  if (!label || !amount) { alert('Fill in both fields'); return; }
+  if (nwType === 'asset') state.assets.push({ label, amount });
+  else state.liabilities.push({ label, amount });
+  save(); closeNWModal(); renderNetWorth();
+}
+function deleteAsset(i) { state.assets.splice(i,1); save(); renderNetWorth(); }
+function deleteLiab(i) { state.liabilities.splice(i,1); save(); renderNetWorth(); }
+
+function openGoalModal() {
+  document.getElementById('goal-name').value = '';
+  document.getElementById('goal-target').value = '';
+  document.getElementById('goal-saved').value = '';
+  document.getElementById('goal-modal').classList.add('open');
+}
+function closeGoalModal() { document.getElementById('goal-modal').classList.remove('open'); }
+function saveGoal() {
+  const name = document.getElementById('goal-name').value;
+  const target = parseFloat(document.getElementById('goal-target').value);
+  const saved = parseFloat(document.getElementById('goal-saved').value) || 0;
+  if (!name || !target) { alert('Fill in goal name and target'); return; }
+  state.goals.push({ name, target, saved });
+  save(); closeGoalModal(); renderNetWorth();
+}
+function deleteGoal(i) { state.goals.splice(i,1); save(); renderNetWorth(); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) { m.classList.remove('open'); }});
+});
+
+setType('income');
+renderDashboard();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
